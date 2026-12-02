@@ -88,7 +88,7 @@ function add(type, t, sub, href, extra, boost, more) {
     f.specs.forEach((s) => add("spec", s[0], s[1], `#/fiche/${id}/t/specs`, f.t + (s[2] === "torque" ? " couple serrage nm" : " donnee valeur capacite"), 1, { fiche: id, value: s[1], ofT: f.t }));
     f.parts.forEach((p) => add("part", p[0], `${p[2]}`, `#/fiche/${id}/t/parts`, p[1] + " " + f.t + " reference equivalent acheter", 0.5, { fiche: id }));
     f.safety.forEach((s) => add("safety", s.length > 70 ? s.slice(0, 70) + "…" : s, f.t, `#/fiche/${id}/t/safety`, s + " danger risque attention securite", 0, { fiche: id }));
-    add("fiche", "Vidéo : " + f.t, "Tutoriel et chapitres", `#/fiche/${id}/t/video`, "video youtube tuto regarder " + f.video, 0, { fiche: id });
+    add("fiche", "Vidéo guidée : " + f.t, "Lecture animée avec voix et chapitres", `#/video/${id}`, "video youtube tuto regarder " + f.video, 0, { fiche: id });
   });
   CATALOG.filter((c) => !c.ok).forEach((c) => add("soon", c.t, "Prévue dans une prochaine version", `#/fiches`, c.cat, -1));
   // Diagnostic : symptômes, questions, causes (avec symptôme d'origine)
@@ -118,6 +118,7 @@ function add(type, t, sub, href, extra, boost, more) {
   HIVERNAGE.forEach((t) => add("check", t, "Préparation à l'hivernage", "#/entretien/hiver", "hivernage hiver stockage remisage", 0));
   REMISE.forEach((t) => add("check", t, "Remise en route", "#/entretien/hiver", "remise route printemps redemarrer", 0));
   add("page", "Plan d'entretien", "Rappels selon km et date", "#/entretien/plan", "entretien revision rappel", 2);
+  add("page", "Plan d'entretien détaillé", "Toutes les opérations par kilométrage", "#/entretien/detail", "plan detaille kilometrage revision programme intervalle", 2.5);
   add("page", "Carnet d'entretien", "Historique, coûts, export", "#/entretien/carnet", "carnet historique facture revente intervention", 2);
   add("page", "Hivernage et remise en route", "Check-lists", "#/entretien/hiver", "hivernage hiver printemps", 2);
   // Outils
@@ -276,7 +277,7 @@ route(/^\/codes\/(.+)$/, (c) => {
   setTimeout(() => { const i = $("#codeQ"); if (i) { i.value = c; i.oninput = drawCodes; drawCodes(); } }, 0);
   return `<input id="codeQ" placeholder="Rechercher un code…"><div id="codeList"></div><a class="btn sec" href="#/codes">Tous les codes</a>`;
 }, "diag");
-route(/^\/entretien\/(plan|carnet|hiver)$/, (t) => { entTab = t; history.replaceState(null, "", "#/entretien"); render(); return undefined; }, "entretien");
+route(/^\/entretien\/(plan|detail|carnet|hiver)$/, (t) => { entTab = t; history.replaceState(null, "", "#/entretien"); render(); return undefined; }, "entretien");
 route(/^\/ajout\/([^/]+)\/(.+)$/, (b, mo) => {
   addState = { mode: "liste", brand: b, type: "", vinBrand: "", vinYear: "" };
   setTitle("Ajouter une moto");

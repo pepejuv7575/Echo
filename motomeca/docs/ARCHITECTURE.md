@@ -22,7 +22,7 @@ Ce document couvre les livrables 1, 2, 4 et 5 du cahier des charges. Le livrable
 └──────────────┬────────────────────────────────────────────────┘   └─────────────────┘
                │
    Services tiers : LLM (chat, vision, audio) · fournisseurs de pièces (API) ·
-   Stripe + achats in-app (RevenueCat) · API d'immatriculation sous licence · cartes
+   Dons (optionnel) · API d'immatriculation sous licence · cartes
 ```
 
 ### 1.2 Choix techniques
@@ -31,15 +31,15 @@ Ce document couvre les livrables 1, 2, 4 et 5 du cahier des charges. Le livrable
 |---|---|---|
 | Mobile | **Flutter** | Une seule base de code, rendu identique iOS/Android, bon support du SVG interactif (`flutter_svg` + hit-testing), du hors-ligne (Drift) et de la vidéo (`media_kit`/`better_player`). |
 | Prototype actuel | WebView Android + HTML/JS hors ligne | Compilable sans dépendances par GitHub Actions ; l'UI et les données JSON sont réutilisables pour valider le parcours. |
-| Backend | **Supabase** (région UE) | Postgres relationnel (les données techniques sont très structurées), RLS pour le contrôle d'accès Pro, Storage, Auth, hébergement UE pour le RGPD. |
-| Vidéo | CDN HLS avec URLs signées | Lecture adaptative, chapitres (WebVTT), téléchargement chiffré pour le hors-ligne Pro. |
-| IA | Passerelle `ai-gateway` (Edge Function) | Clés API côté serveur, quotas par abonnement, contexte moto injecté (modèle, fiches, couples), journalisation anonymisée. |
-| Paiement | RevenueCat (App Store / Play) + Stripe (web) | Abonnement Pro unifié. |
+| Backend | **Supabase** (région UE) | Postgres relationnel (les données techniques sont très structurées), RLS pour protéger les données de chaque utilisateur, Storage, Auth, hébergement UE pour le RGPD. |
+| Vidéo | CDN HLS avec URLs signées | Lecture adaptative, chapitres (WebVTT), téléchargement hors ligne pour tous. |
+| IA | Passerelle `ai-gateway` (Edge Function) | Clés API côté serveur, quotas d'usage équitable par utilisateur, contexte moto injecté (modèle, fiches, couples), journalisation anonymisée. |
+| Modèle | **100 % gratuit** | Aucun abonnement, aucune publicité, aucune fonction verrouillée. |
 
 ### 1.3 Mode hors ligne
 
 - **Pack par moto** généré côté serveur (`offline-pack-builder`) : JSON des fiches + schémas SVG + images WebP + vidéos optionnelles, versionné et signé.
-- Stockage local : Drift (SQLite) pour les données, fichiers chiffrés pour les médias Pro.
+- Stockage local : Drift (SQLite) pour les données, fichiers locaux pour les médias.
 - Synchronisation du carnet : file d'attente locale → envoi à la reconnexion (dernier écrit gagne, horodatage serveur).
 
 ### 1.4 Structure de la base de données (Postgres)
@@ -112,10 +112,10 @@ Onboarding (3 écrans : valeur, permissions, ajout moto)
    │   ├─ Question (1 question plein écran, 2–5 réponses en gros boutons, fil d'Ariane)
    │   ├─ Résultat : causes classées (barre de fréquence, difficulté ●●●○○, coût, vérification, lien fiche)
    │   ├─ Codes défaut (recherche, filtre marque, clignotements animés)
-   │   ├─ Bruit (enregistrement 10 s + forme d'onde → résultat IA)  [Pro]
-   │   └─ Photo (caméra + cadrage → pièce/fuite identifiée)  [Pro]
+   │   ├─ Identifier un bruit (arbre guidé ; analyse audio IA en version connectée)
+   │   └─ Identifier une fuite (couleur/odeur ; photo IA en version connectée)
    ├─ Fiches
-   │   ├─ Catégories → liste (difficulté, temps, cadenas Pro)
+   │   ├─ Catégories → liste (difficulté, temps) – toutes les fiches sont libres
    │   └─ Fiche : en-tête (difficulté, temps, outillage) + onglets
    │       Étapes · Couples & données · Pièces · Vidéo · Schéma · Sécurité
    │       └─ Mode atelier : étape en plein écran, gros boutons ⏮ 🔊 🎤 ⏭, écran toujours allumé
@@ -124,19 +124,24 @@ Onboarding (3 écrans : valeur, permissions, ajout moto)
    ├─ Assistant IA : chat contextuel, micro, mode mains libres, langue
    ├─ Outils : calculateurs, lampe, niveau, minuteur, outillage, pièces & prix, garages à proximité
    ├─ Communauté : forum par modèle, partages de réparations, notes des fiches
-   └─ Compte : abonnement, langues, thème, mode gants, export/suppression des données (RGPD)
+   └─ Réglages : langues, thème, mode gants, export/suppression des données (RGPD)
 ```
 
 Principes d'ergonomie : cibles tactiles ≥ 56 dp, contraste AA, thème sombre par défaut, mode gants (+20 % de texte), une action principale par écran, voix pour les mains sales.
 
 ---
 
+## 3 bis. Modèle : application 100 % gratuite
+
+Toutes les fonctions sont gratuites : fiches complètes, vues éclatées, vidéos guidées, plan d'entretien détaillé, export PDF, outils. Pas d'abonnement, pas de publicité, pas de compte obligatoire.
+Pistes pour financer l'hébergement et la création de contenu : dons volontaires, mécénat d'équipementiers (sans placement de produit dans les fiches), contributions de la communauté, licences de données à tarif associatif.
+
 ## 4. Plan de développement
 
 | Phase | Durée indicative | Contenu |
 |---|---|---|
 | **0 – Prototype** (ce dépôt) | fait | Parcours complet hors ligne : garage, VIN, diagnostic 8 symptômes, 4 fiches, 5 schémas, entretien, outils, mains libres. |
-| **MVP (V1)** | 4–6 mois | Flutter iOS/Android, Supabase, comptes, 20 modèles les plus vendus FR/BE, 40 fiches par modèle (entretien courant + freins + transmission + électricité de base), vidéos maison sur 15 fiches, rappels push, carnet avec photos/factures + export PDF, abonnement Pro, hors ligne par moto, RGPD complet. |
+| **MVP (V1)** | 4–6 mois | Flutter iOS/Android, Supabase, comptes, 20 modèles les plus vendus FR/BE, 40 fiches par modèle (entretien courant + freins + transmission + électricité de base), vidéos maison sur 15 fiches, rappels push, carnet avec photos/factures + export PDF, hors ligne par moto, RGPD complet. |
 | **V2** | +4 mois | IA (chat contextuel, photo, audio), vues éclatées avec références d'origine, schémas électriques complets, comparateur de prix et liens fournisseurs, recherche par plaque, 100 modèles, 6 langues. |
 | **V3** | +6 mois | Communauté (forum, partages modérés, notes), fiches moteur lourdes (réfection 2T/4T, boîte), anciennes et électriques, espace pro (multi-motos clients, devis). |
 | **V4** | continu | Interface OBD Bluetooth (lecture/effacement de codes, données en direct), partenariats concessions, marketplace de pièces. |
@@ -169,6 +174,6 @@ Hébergement UE, minimisation des données (VIN chiffré, plaque jamais stockée
 ## Questions ouvertes (à valider avec le porteur du projet)
 
 1. Marché de lancement : France + Belgique en premier (données SIV/DIV, prix en €) ?
-2. Prix de l'abonnement Pro (repère marché : 4–8 €/mois ou 40–60 €/an) ?
+2. Financement de l'app gratuite : bénévolat/communauté, dons, mécénat d'équipementiers sans publicité ?
 3. Budget pour les licences de données et la production vidéo : il détermine le nombre de modèles couverts au MVP.
 4. Cible prioritaire : particuliers débutants, passionnés ou garages ? Cela change l'ordre des fonctions (espace pro, multi-clients).

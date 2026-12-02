@@ -9,7 +9,7 @@ function load() {
   try { d = JSON.parse(localStorage.getItem(KEY)); } catch (e) { d = null; }
   return Object.assign({ motos: [], cur: null, carnet: [], light: false, big: false, done: {} }, d || {});
 }
-function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* stockage indisponible */ } }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch (e) { return false; } }
 
 const N = window.Android || null;
 const $ = (s) => document.querySelector(s);
@@ -87,7 +87,7 @@ route(/^\/$/, () => {
     ${tile("#/outils", "🧰", "Outils", "Calculs, lampe…")}
     ${tile("#/garage", "🏍️", "Mon garage", S.motos.length + " moto(s)")}
   </div>
-  <p class="mut small" style="margin-top:18px">Prototype v0.1 – valeurs techniques indicatives : vérifiez toujours le manuel constructeur de votre moto.</p>`;
+  <p class="mut small" style="margin-top:18px">MotoMeca Pro 1.0 – 100 % gratuite, sans abonnement ni publicité. Valeurs techniques indicatives : vérifiez toujours le manuel constructeur de votre moto.</p>`;
 }, "home");
 function tile(h, i, t, s) { return `<a class="tile" href="${h}"><span class="ico">${i}</span>${t}<span class="sub">${s}</span></a>`; }
 
@@ -120,7 +120,7 @@ function drawAdd() {
   const box = $("#addBody");
   if (!box) return;
   if (addState.mode === "plaque") {
-    box.innerHTML = `<div class="infobox">La recherche par plaque nécessite l'accès à un service d'immatriculation sous licence (SIV en France, DIV en Belgique) via le serveur MotoMeca. Elle sera disponible dans la version connectée.</div>
+    box.innerHTML = `<div class="infobox">La recherche par plaque passe par les fichiers officiels d'immatriculation (SIV en France, DIV en Belgique), inaccessibles hors ligne. Utilisez plutôt le n° VIN (case E de la carte grise) : il donne la marque et l'année.</div>
       <label>Plaque</label><input placeholder="AB-123-CD" disabled>
       <button class="btn sec" onclick="addState.mode='liste';drawAdd()">Rechercher par marque / modèle</button>`;
     return;
@@ -254,8 +254,9 @@ route(/^\/diag$/, () => {
   <h2>Autres outils de diagnostic</h2>
   <div class="list">
     <a href="#/codes"><span style="font-size:1.6em">🔢</span><span class="grow"><b>Codes défaut</b><br><span class="mut small">OBD, codes constructeur, voyant</span></span><span class="arrow">›</span></a>
-    <a href="#" onclick="proFeature('Analyse audio du bruit par IA');return false"><span style="font-size:1.6em">🎙️</span><span class="grow"><b>Enregistrer le bruit</b> <span class="badge">Pro</span><br><span class="mut small">Analyse par IA</span></span><span class="arrow">›</span></a>
-    <a href="#" onclick="proFeature('Identification de pièce ou de fuite par photo');return false"><span style="font-size:1.6em">📷</span><span class="grow"><b>Photo d'une pièce / fuite</b> <span class="badge">Pro</span><br><span class="mut small">Identification par IA</span></span><span class="arrow">›</span></a>
+    <a href="#/d/noise"><span style="font-size:1.6em">🎙️</span><span class="grow"><b>Identifier un bruit</b><br><span class="mut small">Tac-tac, cognement, grincement, sifflement…</span></span><span class="arrow">›</span></a>
+    <a href="#/d/leak"><span style="font-size:1.6em">💧</span><span class="grow"><b>Identifier une fuite</b><br><span class="mut small">Par la couleur et l'odeur du liquide</span></span><span class="arrow">›</span></a>
+    <a href="#/schemas"><span style="font-size:1.6em">📐</span><span class="grow"><b>Retrouver une pièce sur un schéma</b><br><span class="mut small">22 vues éclatées interactives</span></span><span class="arrow">›</span></a>
   </div>`;
 }, "diag");
 
@@ -351,17 +352,9 @@ function drawFiche() {
     const q = encodeURIComponent((m ? motoName(m) + " " + m.year + " " : "moto ") + f.t);
     body = `<table><tr><th>Pièce</th><th>Origine</th><th>Équivalents</th></tr>${f.parts.map((p) => `<tr><td><b>${esc(p[0])}</b></td><td class="small">${esc(p[1])}</td><td class="small">${esc(p[2])}</td></tr>`).join("")}</table>
     <a class="btn sec" href="https://www.google.com/search?tbm=shop&q=${q}">🛒 Comparer les prix en ligne</a>
-    <p class="mut small">Le comparateur intégré (stocks et prix de fournisseurs partenaires) est prévu en V2.</p>`;
+`;
   } else if (F.tab === "video") {
-    const q = encodeURIComponent((m ? motoName(m) + " " : "moto ") + f.video);
-    body = `<div class="card" style="text-align:center;padding:26px 14px">
-      <div style="font-size:3em">🎬</div>
-      <p><b>Tutoriel vidéo MotoMeca</b></p>
-      <p class="mut small">Les tutoriels maison (chapitres synchronisés aux étapes, ralenti, boucle, téléchargement hors ligne) seront hébergés sur le CDN de l'application. En attendant, voici une recherche ciblée${m ? " pour votre " + esc(motoName(m)) : ""}.</p>
-      <a class="btn" href="https://www.youtube.com/results?search_query=${q}">▶ Vidéos YouTube pour ce modèle</a></div>
-      <h3>Chapitres</h3>
-      <div class="list">${f.steps.map((s, i) => `<a href="#" onclick="F.tab='steps';F.cur=${i};drawFiche();setTimeout(()=>{const e=document.getElementById('st${i}');if(e)e.scrollIntoView({block:'center'})},50);return false">
-        <span class="badge">${i + 1}</span><span class="grow">${esc(s.t)}</span><span class="arrow">›</span></a>`).join("")}</div>`;
+    body = videoTabHtml(F.id);
   } else if (F.tab === "schema") {
     body = schemaHtml(f.schema);
   } else if (F.tab === "safety") {
@@ -374,7 +367,7 @@ function drawFiche() {
       <details style="margin-top:10px"><summary><b>🧰 Outillage nécessaire (${f.tools.length})</b></summary><ul class="small">${f.tools.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></details>
     </div>
     <div class="tabs2">${tabs.map((t) => `<button class="${F.tab === t[0] ? "on" : ""}" onclick="F.tab='${t[0]}';drawFiche()">${t[1]}</button>`).join("")}</div>
-    ${F.tab === "steps" && !F.handsfree ? `<button class="btn sec" onclick="startHandsfree()">🎧 Mode atelier mains libres</button>` : ""}
+    ${F.tab === "steps" && !F.handsfree ? `<div class="row"><a class="btn" href="#/video/${F.id}">▶ Vidéo guidée</a><button class="btn sec" onclick="startHandsfree()">🎧 Mains libres</button></div><a class="btn sec sm" href="#/imprimer/fiche/${F.id}">📄 Exporter la fiche en PDF</a>` : ""}
     ${body}
     ${F.handsfree && F.tab === "steps" ? `<div class="voicebar">
       <button class="btn sec" onclick="stepMove(-1)">⏮</button>
@@ -566,7 +559,7 @@ function schemaHtml(id) {
   if (!s) return "<p>Schéma indisponible.</p>";
   return `<h3>${esc(s.t)}</h3><div class="card" id="schemaSvg" data-s="${id}">${s.svg}</div>
     <div id="partInfo" class="card mut">Touchez une pièce du schéma.</div>
-    <button class="btn sec" onclick="proFeature('Export PDF et impression des schémas')">📄 Exporter en PDF</button>`;
+    <a class="btn sec" href="#/imprimer/schema/${id}">📄 Exporter en PDF / imprimer</a>`;
 }
 function bindSchema() {
   const box = $("#schemaSvg"); if (!box) return;
@@ -637,23 +630,24 @@ route(/^\/entretien$/, () => {
   setTitle("Entretien");
   const m = curMoto();
   if (!m) return `<p>Sélectionnez d'abord une moto.</p><a class="btn" href="#/ajout">➕ Ajouter ma moto</a>`;
-  const tabs = [["plan", "Plan"], ["carnet", "Carnet"], ["hiver", "Hivernage"]];
+  const tabs = [["plan", "Rappels"], ["detail", "Plan détaillé"], ["carnet", "Carnet"], ["hiver", "Hivernage"]];
   let body = "";
   if (entTab === "plan") {
-    body = `<div class="infobox small">Intervalles <b>génériques</b>. Le plan constructeur exact de votre ${esc(motoName(m))} remplacera ces valeurs dans la version sous licence.</div>
+    body = `<div class="infobox small">Intervalles <b>génériques</b> : si le manuel de votre ${esc(motoName(m))} indique d'autres valeurs, suivez le manuel.</div>
       ${dueItems(m).map((d) => `<div class="card"><div class="row"><b style="flex:3">${esc(d.t)}</b>${badge(d.state)}</div>
       <p class="small mut">Tous les ${[d.km ? d.km.toLocaleString("fr-FR") + " km" : "", d.mois ? d.mois + " mois" : ""].filter(Boolean).join(" ou ")} · ${esc(d.info)}</p>
       <button class="btn sm" onclick="addEntry('${d.id}')">✔ Marquer comme fait</button>${d.fiche ? `<a class="btn sec sm" href="#/fiche/${d.fiche}">📄 Fiche</a>` : ""}</div>`).join("")}`;
+  } else if (entTab === "detail") {
+    body = planDetailHtml(m);
   } else if (entTab === "carnet") {
     const list = S.carnet.filter((c) => c.moto === m.id).sort((a, b) => b.km - a.km);
     const total = list.reduce((s, c) => s + (parseFloat(c.cost) || 0), 0);
     body = `<button class="btn" onclick="addEntry('')">➕ Nouvelle intervention</button>
       <p class="mut small">${list.length} intervention(s) · total ${total.toLocaleString("fr-FR", { style: "currency", currency: "EUR" })}</p>
       ${list.map((c) => `<div class="card"><div class="row"><b style="flex:3">${esc(opName(c.op))}</b><span class="mut small" style="text-align:right">${new Date(c.date).toLocaleDateString("fr-FR")}</span></div>
-        <p class="small">${Number(c.km).toLocaleString("fr-FR")} km${c.cost ? " · " + esc(c.cost) + " €" : ""}${c.who ? " · " + esc(c.who) : ""}</p>${c.note ? `<p class="small mut">${esc(c.note)}</p>` : ""}
+        <p class="small">${Number(c.km).toLocaleString("fr-FR")} km${c.cost ? " · " + esc(c.cost) + " €" : ""}${c.who ? " · " + esc(c.who) : ""}</p>${c.note ? `<p class="small mut">${esc(c.note)}</p>` : ""}${c.photo ? `<img src="${c.photo}" style="max-width:100%;max-height:160px;border-radius:10px;margin:6px 0" onclick="showPhoto('${c.id}')">` : ""}
         <button class="btn sec sm" onclick="delEntry('${c.id}')">Supprimer</button></div>`).join("")}
-      ${list.length ? `<button class="btn sec" onclick="exportCarnet()">📤 Exporter le carnet (texte)</button>` : ""}
-      <p class="mut small">Photos et factures jointes : prévues en V1 (stockage sécurisé dans le cloud).</p>`;
+      ${list.length ? `<a class="btn sec" href="#/imprimer/carnet">📄 Carnet en PDF (revente)</a><button class="btn sec" onclick="exportCarnet()">📤 Exporter en texte</button>` : ""}`;
   } else {
     body = `<h3>❄️ Préparation à l'hivernage</h3>${checklist("h", HIVERNAGE)}<h3>🌱 Remise en route</h3>${checklist("r", REMISE)}
       <button class="btn sec" onclick="S.done={};save();render()">Réinitialiser les listes</button>`;
@@ -674,6 +668,7 @@ function addEntry(op) {
     <div class="row"><div><label>Date</label><input id="ceDate" type="date" value="${today()}"></div><div><label>Km</label><input id="ceKm" type="number" inputmode="numeric" value="${m.km}"></div></div>
     <div class="row"><div><label>Coût (€)</label><input id="ceCost" type="number" inputmode="decimal"></div><div><label>Par</label><select id="ceWho"><option>Moi-même</option><option>Garage</option><option>Concession</option></select></div></div>
     <label>Notes / références pièces</label><textarea id="ceNote" rows="2"></textarea>
+    <label>Photo ou facture (facultatif)</label><input id="cePhoto" type="file" accept="image/*">
     <button class="btn" onclick="saveEntry()">Enregistrer</button><button class="btn sec" onclick="closeModal()">Annuler</button>`);
 }
 function saveEntry() {
@@ -681,16 +676,23 @@ function saveEntry() {
   let op = $("#ceOp").value;
   if (op === "autre") op = $("#ceOther").value.trim() || "Autre intervention";
   const km = parseInt($("#ceKm").value, 10) || m.km;
-  S.carnet.push({ id: uid(), moto: m.id, op, date: $("#ceDate").value || today(), km, cost: $("#ceCost").value, who: $("#ceWho").value, note: $("#ceNote").value.trim() });
-  if (km > m.km) m.km = km;
-  save(); closeModal(); vib(); render();
+  const entry = { id: uid(), moto: m.id, op, date: $("#ceDate").value || today(), km, cost: $("#ceCost").value, who: $("#ceWho").value, note: $("#ceNote").value.trim() };
+  const file = $("#cePhoto") && $("#cePhoto").files[0];
+  const finish = () => {
+    S.carnet.push(entry);
+    if (km > m.km) m.km = km;
+    let warn = "";
+    if (!save()) { delete entry.photo; warn = "Mémoire pleine : l'intervention est enregistrée, mais sans la photo."; save(); }
+    closeModal(); vib(); render(); if (warn) alertBox(warn);
+  };
+  if (file) shrinkImage(file, (url) => { if (url) entry.photo = url; finish(); }); else finish();
 }
 function delEntry(id) { S.carnet = S.carnet.filter((c) => c.id !== id); save(); render(); }
 function exportCarnet() {
   const m = curMoto();
   const txt = `Carnet d'entretien – ${motoName(m)} (${m.year})\nKilométrage : ${m.km} km\n\n` +
     S.carnet.filter((c) => c.moto === m.id).sort((a, b) => a.km - b.km).map((c) => `${c.date} · ${c.km} km · ${opName(c.op)}${c.cost ? " · " + c.cost + " €" : ""} · ${c.who}${c.note ? "\n   " + c.note : ""}`).join("\n");
-  modal(`<h2 style="margin-top:0">Export</h2><p class="small mut">Copiez ce texte (appui long) pour l'envoyer ou l'archiver. L'export PDF certifié pour la revente est prévu en V1.</p>
+  modal(`<h2 style="margin-top:0">Export</h2><p class="small mut">Copiez ce texte (appui long) pour l'envoyer ou l'archiver. Pour un document propre à joindre à une annonce de vente, utilisez « Carnet en PDF ».</p>
     <textarea rows="12" readonly>${esc(txt)}</textarea><button class="btn" onclick="closeModal()">Fermer</button>`);
 }
 
@@ -710,7 +712,7 @@ route(/^\/outils$/, () => {
     ${tile("#/outil/outillage", "🧰", "Outillage", "Par niveau")}
   </div>
   <h2>Pièces & pros</h2><div class="list">
-    <a href="#" onclick="partsSearch();return false"><span style="font-size:1.5em">🛒</span><span class="grow"><b>Rechercher une pièce</b><br><span class="mut small">Comparateur intégré en V2</span></span><span class="arrow">›</span></a>
+    <a href="#" onclick="partsSearch();return false"><span style="font-size:1.5em">🛒</span><span class="grow"><b>Rechercher une pièce</b><br><span class="mut small">Prix en ligne pour votre moto</span></span><span class="arrow">›</span></a>
     <a href="https://www.google.com/maps/search/garage+moto" ><span style="font-size:1.5em">📍</span><span class="grow"><b>Garages moto à proximité</b><br><span class="mut small">Ouvre la carte</span></span><span class="arrow">›</span></a>
     <a href="#" onclick="dealer();return false"><span style="font-size:1.5em">🏢</span><span class="grow"><b>Concessionnaires de ma marque</b></span><span class="arrow">›</span></a>
   </div>
@@ -881,7 +883,7 @@ route(/^\/assistant$/, () => {
   const m = curMoto();
   if (!chat.length) chat.push({ me: false, t: `Bonjour ! Je suis l'assistant MotoMeca${m ? " pour votre <b>" + esc(motoName(m)) + "</b>" : ""}. Posez votre question avec vos mots, même avec des fautes : je cherche dans toutes les fiches, étapes, couples, pannes, codes, pièces et outils de l'application. Tapez « aide » pour voir ce que je sais faire.` });
   setTimeout(() => window.scrollTo(0, document.body.scrollHeight), 30);
-  return `<div class="infobox small">🔌 Assistant 100 % hors ligne : il comprend vos questions et vous emmène directement au bon endroit de l'application. Le mécanicien IA conversationnel (Pro, connecté) viendra en plus.</div>
+  return `<div class="infobox small">🔌 Assistant 100 % hors ligne : il comprend vos questions et vous emmène directement au bon endroit de l'application.</div>
   ${chat.length < 2 ? `<div class="tabs2" style="flex-wrap:wrap">${["Ma moto ne démarre pas", "Couple écrou de roue", "Comment changer les plaquettes ?", "Voyant huile allumé", "Code P0335", "Mélange 2T"].map((q) => `<button onclick="$('#askIn').value=this.textContent;ask()">${q}</button>`).join("")}</div>` : ""}
   <div class="chat" id="chatBox">${chat.map((x) => `<div class="msg ${x.me ? "me" : ""}">${x.t}</div>`).join("")}</div>
   <div style="height:130px"></div>
@@ -899,10 +901,11 @@ function ask() {
 }
 route(/^\/apropos$/, () => {
   setTitle("À propos");
-  return `<div class="card"><b>MotoMeca Pro – prototype v0.1</b><p class="small mut">Assistant mécanique moto. Code de démonstration : sélection de moto, diagnostic par symptômes, fiches complètes avec vidéo et schémas, entretien, outils.</p></div>
+  return `<div class="card"><b>MotoMeca Pro 1.0</b><p class="small mut">Assistant mécanique moto. Code de démonstration : sélection de moto, diagnostic par symptômes, fiches complètes avec vidéo et schémas, entretien, outils.</p></div>
   <h2>Confidentialité (RGPD)</h2>
   <div class="card small">
-    <p>• Ce prototype fonctionne <b>entièrement hors ligne</b> : vos motos, kilométrages et carnet sont stockés <b>uniquement sur votre téléphone</b>.</p>
+    <p>• MotoMeca Pro est <b>100 % gratuite</b> : toutes les fiches, vues éclatées, vidéos guidées et outils sont inclus, sans abonnement ni publicité.</p>
+    <p>• L'application fonctionne <b>entièrement hors ligne</b> : vos motos, kilométrages et carnet sont stockés <b>uniquement sur votre téléphone</b>.</p>
     <p>• Aucune donnée personnelle n'est envoyée à un serveur. Les liens externes (YouTube, cartes, recherche) ouvrent votre navigateur.</p>
     <p>• Vous pouvez tout effacer à tout moment ci-dessous (droit à l'effacement).</p></div>
   <button class="btn sec" style="color:var(--bad)" onclick="wipeAll()">🗑️ Effacer toutes mes données</button>

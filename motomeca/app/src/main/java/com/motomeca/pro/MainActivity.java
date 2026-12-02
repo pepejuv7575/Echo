@@ -9,6 +9,12 @@ import android.hardware.camera2.CameraCharacteristics;
 import android.hardware.camera2.CameraManager;
 import android.net.Uri;
 import android.os.Bundle;
+import android.print.PrintAttributes;
+import android.print.PrintDocumentAdapter;
+import android.print.PrintManager;
+import android.speech.tts.UtteranceProgressListener;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.speech.RecognizerIntent;
@@ -35,6 +41,8 @@ import java.util.Locale;
 public class MainActivity extends Activity {
 
     private static final int REQ_VOICE = 42;
+    private static final int REQ_FILE = 43;
+    private ValueCallback<Uri[]> fileCallback;
 
     private WebView web;
     private TextToSpeech tts;
@@ -68,6 +76,23 @@ public class MainActivity extends Activity {
             }
         });
 
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+                if (fileCallback != null) {
+                    fileCallback.onReceiveValue(null);
+                }
+                fileCallback = callback;
+                try {
+                    startActivityForResult(params.createIntent(), REQ_FILE);
+                } catch (ActivityNotFoundException e) {
+                    fileCallback = null;
+                    return false;
+                }
+                return true;
+            }
+        });
+
         web.addJavascriptInterface(new Bridge(), "Android");
         web.loadUrl("file:///android_asset/index.html");
 
@@ -75,6 +100,20 @@ public class MainActivity extends Activity {
             if (status == TextToSpeech.SUCCESS) {
                 int r = tts.setLanguage(Locale.FRENCH);
                 ttsReady = r != TextToSpeech.LANG_MISSING_DATA && r != TextToSpeech.LANG_NOT_SUPPORTED;
+                tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+                    @Override
+                    public void onStart(String utteranceId) { }
+
+                    @Override
+                    public void onDone(String utteranceId) {
+                        callJs("onSpeechDone", utteranceId);
+                    }
+
+                    @Override
+                    public void onError(String utteranceId) {
+                        callJs("onSpeechDone", utteranceId);
+                    }
+                });
             }
         });
     }
@@ -127,6 +166,39 @@ public class MainActivity extends Activity {
             if (ttsReady && tts != null) {
                 tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "mm");
             }
+        }
+
+        /** Lecture avec identifiant : window.onSpeechDone(id) est appelé à la fin (vidéo guidée). */
+        @JavascriptInterface
+        public void speakId(String text, String id) {
+            if (ttsReady && tts != null) {
+                tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, id);
+            } else {
+                // Pas de voix disponible : la vidéo passe à l'étape suivante selon son minuteur
+                callJs("onSpeechDone", "novoice");
+            }
+        }
+
+        @JavascriptInterface
+        public void setRate(float rate) {
+            if (tts != null) {
+                tts.setSpeechRate(Math.max(0.5f, Math.min(2f, rate)));
+            }
+        }
+
+        /** Ouvre la fenêtre d'impression Android (choix « Enregistrer au format PDF »). */
+        @JavascriptInterface
+        public void print(String title) {
+            runOnUiThread(() -> {
+                PrintManager pm = (PrintManager) getSystemService(Context.PRINT_SERVICE);
+                if (pm == null) {
+                    return;
+                }
+                String name = "MotoMeca - " + title;
+                PrintDocumentAdapter adapter = web.createPrintDocumentAdapter(name);
+                pm.print(name, adapter, new PrintAttributes.Builder()
+                        .setMediaSize(PrintAttributes.MediaSize.ISO_A4).build());
+            });
         }
 
         @JavascriptInterface
@@ -185,6 +257,13 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_FILE) {
+            if (fileCallback != null) {
+                fileCallback.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(resultCode, data));
+                fileCallback = null;
+            }
+            return;
+        }
         if (requestCode == REQ_VOICE && resultCode == RESULT_OK && data != null) {
             ArrayList<String> res = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
             if (res != null && !res.isEmpty()) {
