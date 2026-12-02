@@ -15,6 +15,7 @@ L'APK est recompilé automatiquement par GitHub Actions à chaque push sur cette
 - **Schémas interactifs** : transmission, étrier, circuit d'huile, circuit de charge (couleurs de fils), freinage, calage
 - **Entretien** : plan avec rappels selon le km et la date, carnet, listes d'hivernage et de remise en route
 - **Outils** : rapport de transmission, cylindrée, mélange 2T, conversions, lampe torche, niveau à bulle, minuteur, outillage par niveau
+- **Recherche et assistant hors ligne** : loupe 🔍 sur tous les écrans, recherche dans tout le contenu (étapes, couples, pannes, codes, pièces, outils, modèles), tolère fautes et accents (« plakette », « demare pas »), filtres, recherche vocale, liens directs vers l'étape ou la pièce exacte ; l'assistant répond directement aux questions de couple ou de code
 - Thème sombre/clair, mode gants, 100 % hors ligne, données locales uniquement (RGPD)
 
 ⚠️ Les valeurs techniques sont **indicatives** : le manuel constructeur du modèle fait foi.

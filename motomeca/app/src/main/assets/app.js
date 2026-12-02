@@ -31,6 +31,7 @@ function vib(ms) { if (N && N.vibrate) N.vibrate(ms || 30); }
 const routes = [];
 function route(re, fn, tab) { routes.push({ re, fn, tab }); }
 function render() {
+  closeModal();
   if (N) { N.stopSpeaking(); N.keepScreenOn(false); }
   stopTimers();
   const h = location.hash.slice(1) || "/";
@@ -43,7 +44,7 @@ function render() {
     const mt = h.match(r.re);
     if (mt) {
       document.querySelectorAll("#tabs a").forEach((a) => a.classList.toggle("on", a.dataset.tab === r.tab));
-      const out = r.fn(...mt.slice(1).map(decodeURIComponent));
+      const out = r.fn(...mt.slice(1).map((x) => (x == null ? x : decodeURIComponent(x))));
       if (typeof out === "string") $("#view").innerHTML = out;
       window.scrollTo(0, 0);
       return;
@@ -63,6 +64,8 @@ route(/^\/$/, () => {
   const m = curMoto();
   const due = m ? dueItems(m).filter((x) => x.state !== "ok").slice(0, 3) : [];
   return `
+  <a href="#/recherche" class="card" style="display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--mut);margin-top:0;min-height:56px">
+    <span style="font-size:1.3em">🔍</span><span style="flex:1">Rechercher : panne, pièce, couple, code…</span><span>🎤</span></a>
   ${m ? `<div class="card">
       <div class="mut small">Moto sélectionnée</div>
       <div style="font-size:1.3em;font-weight:800">${esc(motoName(m))}</div>
@@ -318,7 +321,7 @@ route(/^\/fiches$/, () => {
 function soon(i) { const t = CATALOG[i].t; alertBox(`« ${t} » fait partie des fiches prévues dans les prochaines versions (voir le plan de développement).`); }
 
 let F = { id: null, tab: "steps", cur: 0, handsfree: false };
-route(/^\/fiche\/(.+)$/, (id) => {
+route(/^\/fiche\/([^/]+)$/, (id) => {
   const f = FICHES[id];
   if (!f) return "<p>Fiche introuvable.</p>";
   if (F.id !== id) F = { id, tab: "steps", cur: 0, handsfree: false };
@@ -338,7 +341,7 @@ function drawFiche() {
   const tabs = [["steps", "Étapes"], ["specs", "Couples & données"], ["parts", "Pièces"], ["video", "Vidéo"], ["schema", "Schéma"], ["safety", "Sécurité"]];
   let body = "";
   if (F.tab === "steps") {
-    body = f.steps.map((s, i) => `<div class="step ${F.handsfree && i === F.cur ? "cur" : ""}" id="st${i}" onclick="F.cur=${i};${F.handsfree ? "drawFiche();readStep()" : ""}">
+    body = f.steps.map((s, i) => `<div class="step ${(F.handsfree && i === F.cur) || F.hl === i ? "cur" : ""}" id="st${i}" onclick="F.cur=${i};${F.handsfree ? "drawFiche();readStep()" : ""}">
       <div class="n">${i + 1}</div><div style="flex:1"><b>${esc(s.t)}</b><p class="small">${esc(s.d)}</p>${s.ill ? `<div class="ill">${ILL[s.ill] || ""}</div>` : ""}</div></div>`).join("")
       + `<div style="height:${F.handsfree ? 70 : 0}px"></div>`;
   } else if (F.tab === "specs") {
@@ -403,6 +406,7 @@ function stepMove(d) {
 function listenCmd() { if (N) N.listen(); else alertBox("Reconnaissance vocale disponible dans l'application Android."); }
 window.onVoice = function (txt) {
   const t = (txt || "").toLowerCase();
+  if (location.hash.startsWith("#/recherche")) { const i = $("#srchIn"); if (i) { i.value = txt; i.dispatchEvent(new Event("input")); } return; }
   if (location.hash.startsWith("#/assistant")) { const i = $("#askIn"); if (i) { i.value = txt; ask(); } return; }
   if (!F.handsfree) return;
   if (/suivant|après|ensuite|next/.test(t)) stepMove(1);
@@ -575,6 +579,7 @@ function bindSchema() {
       if (p) { $("#partInfo").classList.remove("mut"); $("#partInfo").innerHTML = `<b style="color:var(--acc)">${esc(p[0])}</b><p class="small">${esc(p[1])}</p><p class="small mut">🔖 ${esc(p[2])}</p>`; vib(15); }
     });
   });
+  if (window._selPart) { const g = box.querySelector(`[data-p="${window._selPart}"]`); window._selPart = null; if (g) g.dispatchEvent(new Event("click")); }
 }
 route(/^\/schemas$/, () => {
   setTitle("Schémas techniques");
@@ -582,7 +587,7 @@ route(/^\/schemas$/, () => {
     <a href="#/schema/calage"><span style="font-size:1.5em">⏱️</span><span class="grow">Repères de calage de distribution</span><span class="arrow">›</span></a></div>
     <p class="mut small">Les vues éclatées complètes avec références d'origine (par modèle) seront issues des microfiches constructeur sous licence.</p>`;
 }, "fiches");
-route(/^\/schema\/(.+)$/, (id) => {
+route(/^\/schema\/([^/]+)$/, (id) => {
   if (id === "calage") {
     setTitle("Calage de distribution");
     return `<div class="dangerbox">Un mauvais calage peut provoquer le contact soupapes/pistons et détruire le moteur. Suivez impérativement le manuel de votre modèle.</div>
@@ -874,9 +879,10 @@ let chat = [];
 route(/^\/assistant$/, () => {
   setTitle("Assistant mécanique");
   const m = curMoto();
-  if (!chat.length) chat.push({ me: false, t: `Bonjour ! Je suis l'assistant MotoMeca${m ? " pour votre <b>" + esc(motoName(m)) + "</b>" : ""}. Décrivez un symptôme ou demandez une opération (ex. « ma moto ne démarre pas », « changer les plaquettes », « code P0335 »).` });
-  setTimeout(() => { const c = $("#chatBox"); if (c) c.scrollTop = c.scrollHeight; }, 0);
-  return `<div class="infobox small">Version hors ligne : l'assistant cherche dans la base de l'application. Le mécanicien IA conversationnel (Pro, connecté, multilingue) arrivera avec le serveur MotoMeca.</div>
+  if (!chat.length) chat.push({ me: false, t: `Bonjour ! Je suis l'assistant MotoMeca${m ? " pour votre <b>" + esc(motoName(m)) + "</b>" : ""}. Posez votre question avec vos mots, même avec des fautes : je cherche dans toutes les fiches, étapes, couples, pannes, codes, pièces et outils de l'application. Tapez « aide » pour voir ce que je sais faire.` });
+  setTimeout(() => window.scrollTo(0, document.body.scrollHeight), 30);
+  return `<div class="infobox small">🔌 Assistant 100 % hors ligne : il comprend vos questions et vous emmène directement au bon endroit de l'application. Le mécanicien IA conversationnel (Pro, connecté) viendra en plus.</div>
+  ${chat.length < 2 ? `<div class="tabs2" style="flex-wrap:wrap">${["Ma moto ne démarre pas", "Couple écrou de roue", "Comment changer les plaquettes ?", "Voyant huile allumé", "Code P0335", "Mélange 2T"].map((q) => `<button onclick="$('#askIn').value=this.textContent;ask()">${q}</button>`).join("")}</div>` : ""}
   <div class="chat" id="chatBox">${chat.map((x) => `<div class="msg ${x.me ? "me" : ""}">${x.t}</div>`).join("")}</div>
   <div style="height:130px"></div>
   <div class="voicebar" style="bottom:72px">
@@ -891,40 +897,6 @@ function ask() {
   chat.push({ me: false, t: answer(q) });
   render();
 }
-function answer(q) {
-  const n = norm(q);
-  const res = [];
-  const code = n.match(/\b([pcbu][0-9]{4}|[pcbu][0-9]xxx)\b/i);
-  if (code) {
-    const c = CODES.find((x) => x[0].toLowerCase() === code[1].toLowerCase());
-    res.push(c ? `🔢 <b>${c[0]}</b> : ${esc(c[1])}. Causes fréquentes : ${esc(c[2])} <a href="#/codes" style="color:inherit">Tous les codes</a>`
-      : `🔢 Je ne connais pas encore le code ${esc(code[1].toUpperCase())} (les codes constructeur arriveront avec les manuels sous licence).`);
-  }
-  const kw = [
-    [["demarre pas", "demarre plus", "demarrage", "ne part pas", "demarreur"], "start"],
-    [["puissance", "ratés", "rates", "broute", "accelere pas", "patine"], "power"],
-    [["fumee", "fume"], "smoke"],
-    [["bruit", "claque", "cliquetis", "grince", "siffle", "tac"], "noise"],
-    [["vibr", "tremble", "guidonnage"], "vib"],
-    [["fuite", "fuit", "goutte", "suinte"], "leak"],
-    [["voyant", "temoin", "abs allume", "lumiere"], "light"],
-    [["spongieux", "freine mal", "frein mou", "frein frotte"], "brake"]
-  ];
-  const fichesKw = [
-    [["chaine", "kit", "pignon", "couronne"], "kitchaine"],
-    [["plaquette", "frein avant", "etrier"], "plaquettes"],
-    [["vidange", "huile moteur", "filtre a huile"], "vidange"],
-    [["batterie", "charge", "regulateur"], "batterie"]
-  ];
-  for (const [ws, f] of fichesKw) if (ws.some((w) => n.includes(w))) res.push(`📄 <a href="#/fiche/${f}" style="color:inherit"><b>Fiche : ${esc(FICHES[f].t)}</b></a> (difficulté ${FICHES[f].diff}/5, ${esc(FICHES[f].time)})`);
-  for (const [ws, s] of kw) if (ws.some((w) => n.includes(w))) { const sy = SYMPTOMS.find((x) => x[0] === s); res.push(`🩺 <a href="#/d/${s}" style="color:inherit"><b>Diagnostic guidé : ${esc(sy[2])}</b></a>`); }
-  if (/couple|serrage|nm\b/.test(n)) res.push("🔩 Les couples de serrage sont dans l'onglet « Couples & données » de chaque fiche (valeurs indicatives ; le manuel de votre modèle fait foi).");
-  if (/melange|2t|deux temps/.test(n)) res.push(`🛢️ <a href="#/outil/melange" style="color:inherit"><b>Calculateur de mélange 2T</b></a>`);
-  if (/hivern|hiver|remise en route|printemps/.test(n)) res.push(`❄️ <a href="#/entretien" style="color:inherit"><b>Listes hivernage / remise en route</b></a> (onglet Hivernage)`);
-  if (res.length) return "Voici ce que je vous propose :<br>" + res.join("<br>");
-  return "Je n'ai pas trouvé de réponse dans la base hors ligne. Essayez avec des mots comme « démarre pas », « fuite », « plaquettes », « vidange », « chaîne », ou un code défaut (P0xxx).";
-}
-
 route(/^\/apropos$/, () => {
   setTitle("À propos");
   return `<div class="card"><b>MotoMeca Pro – prototype v0.1</b><p class="small mut">Assistant mécanique moto. Code de démonstration : sélection de moto, diagnostic par symptômes, fiches complètes avec vidéo et schémas, entretien, outils.</p></div>
@@ -940,5 +912,3 @@ route(/^\/apropos$/, () => {
 function wipeAll() {
   modal(`<p>Effacer toutes les motos, le carnet et les réglages ?</p><button class="btn" style="background:var(--bad)" onclick="localStorage.removeItem(KEY);S=load();closeModal();go('#/')">Tout effacer</button><button class="btn sec" onclick="closeModal()">Annuler</button>`);
 }
-
-render();
