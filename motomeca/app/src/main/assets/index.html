@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MotoMeca Pro</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="top">
+  <button id="backBtn" class="icon-btn" aria-label="Retour" onclick="history.back()">‹</button>
+  <div id="title">MotoMeca Pro</div>
+  <button id="bikeChip" class="chip" onclick="go('#/garage')">Choisir une moto</button>
+</header>
+
+<main id="view"></main>
+
+<nav id="tabs">
+  <a href="#/" data-tab="home"><span>🏠</span>Accueil</a>
+  <a href="#/diag" data-tab="diag"><span>🩺</span>Diagnostic</a>
+  <a href="#/fiches" data-tab="fiches"><span>🔧</span>Fiches</a>
+  <a href="#/entretien" data-tab="entretien"><span>📒</span>Entretien</a>
+  <a href="#/outils" data-tab="outils"><span>🧰</span>Outils</a>
+</nav>
+
+<div id="modal" class="hidden" onclick="if(event.target.id==='modal')closeModal()">
+  <div id="modalBox"></div>
+</div>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

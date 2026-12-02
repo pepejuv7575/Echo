@@ -1,18 +1,27 @@
-# Juve Fan — appli Android
+# MotoMeca Pro (branche `motomeca-pro`)
 
-Appli Android native pour suivre la Juventus de Turin :
+Assistant mécanique moto : prototype Android.
 
-- **Matchs** : prochains matchs, derniers résultats, classement Serie A
-- **Actus** : toute l'actualité du club (Google Actualités, en français)
-- **Mercato** : transferts et rumeurs
-- **Joueurs** : le quotidien des joueurs + l'effectif
-- **Vidéos** : liens vers les buts et résumés de chaque match, chaînes YouTube officielles
+## Télécharger l'APK
+Onglet **Releases** du dépôt → dernière version « MotoMeca Pro » → `MotoMecaPro.apk`.
+L'APK est recompilé automatiquement par GitHub Actions à chaque push sur cette branche.
 
-Données : TheSportsDB (gratuit) et Google Actualités. Bouton ⟳ pour actualiser.
+## Ce que contient le prototype
+- **Mon garage** : plusieurs motos (23 marques, 73 modèles), kilométrage, décodage VIN (constructeur + année)
+- **Diagnostic** par arbre de décision : 8 symptômes, causes classées par fréquence avec difficulté, coût et vérification
+- **Codes défaut** OBD génériques, avec recherche
+- **4 fiches complètes** (kit chaîne, plaquettes, vidange, batterie) : étapes illustrées, couples, pièces et équivalents, vidéo avec chapitres, schéma interactif, sécurité
+- **Mode atelier mains libres** : lecture vocale des étapes, commandes vocales « suivant / précédent / répète / couples / stop »
+- **Schémas interactifs** : transmission, étrier, circuit d'huile, circuit de charge (couleurs de fils), freinage, calage
+- **Entretien** : plan avec rappels selon le km et la date, carnet, listes d'hivernage et de remise en route
+- **Outils** : rapport de transmission, cylindrée, mélange 2T, conversions, lampe torche, niveau à bulle, minuteur, outillage par niveau
+- Thème sombre/clair, mode gants, 100 % hors ligne, données locales uniquement (RGPD)
 
-## Obtenir l'APK
+⚠️ Les valeurs techniques sont **indicatives** : le manuel constructeur du modèle fait foi.
 
-Chaque envoi sur la branche `main` lance la compilation sur GitHub (onglet **Actions**).
-Quand c'est fini (≈ 5 min), l'APK est dans l'onglet **Releases** → `JuveFan.apk`.
-
-Sur Android : ouvre le fichier, autorise « installer des applis inconnues » si demandé, puis Installer.
+## Structure
+```
+motomeca/app/src/main/java/.../MainActivity.java   pont natif (flash, voix, vibration, liens)
+motomeca/app/src/main/assets/                      interface + données (HTML/CSS/JS)
+motomeca/docs/ARCHITECTURE.md                      architecture, BDD, écrans, plan, stratégie données
+```

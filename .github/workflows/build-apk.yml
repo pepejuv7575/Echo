@@ -1,8 +1,8 @@
-name: Construire l'APK
+name: Construire l'APK MotoMeca Pro
 
 on:
   push:
-    branches: [ main, master, juve-fan ]
+    branches: [ motomeca-pro ]
   workflow_dispatch:
 
 permissions:
@@ -27,17 +27,18 @@ jobs:
         run: gradle assembleDebug --no-daemon
 
       - name: Renommer
-        run: cp app/build/outputs/apk/debug/app-debug.apk JuveFan.apk
+        run: cp motomeca/app/build/outputs/apk/debug/app-debug.apk MotoMecaPro.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: JuveFan-apk
-          path: JuveFan.apk
+          name: MotoMecaPro-apk
+          path: MotoMecaPro.apk
 
       - name: Publier dans les Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.${{ github.run_number }}
-          name: Juve Fan v1.${{ github.run_number }}
-          body: Télécharge JuveFan.apk ci-dessous et ouvre-le sur ton Android pour l'installer.
-          files: JuveFan.apk
+          tag_name: motomeca-v0.1.${{ github.run_number }}
+          name: MotoMeca Pro v0.1.${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          body: Télécharge MotoMecaPro.apk ci-dessous et ouvre-le sur ton Android pour l'installer (autorise l'installation depuis cette source si Android le demande).
+          files: MotoMecaPro.apk
