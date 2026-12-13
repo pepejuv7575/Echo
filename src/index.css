@@ -1,0 +1,45 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html, body, #root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+  font-family: system-ui, -apple-system, Roboto, 'Segoe UI', sans-serif;
+}
+
+textarea, input {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.safe-top { padding-top: env(safe-area-inset-top, 0px); }
+.safe-bottom { padding-bottom: env(safe-area-inset-bottom, 0px); }
+
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; }
+
+@keyframes pulse-beat {
+  0% { transform: scale(1.35); opacity: 1; }
+  100% { transform: scale(1); opacity: 0.85; }
+}
+.beat-pulse { animation: pulse-beat 0.18s ease-out; }
+
+input[type='range'] {
+  accent-color: #a855f7;
+  height: 2rem;
+}
+
+/* Mise en forme des guides */
+.guide h3 { font-size: 1.15rem; font-weight: 700; margin-top: 1rem; color: #e9d5ff; }
+.guide ul { list-style: disc; padding-left: 1.3rem; }
+.guide ol { list-style: decimal; padding-left: 1.3rem; }
+.guide li { margin: 0.35rem 0; }
+.guide .tip { background: #1e1b4b; border: 1px solid #4c1d95; border-radius: 0.75rem; padding: 0.75rem; font-size: 0.9rem; }

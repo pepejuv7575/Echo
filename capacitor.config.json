@@ -1,0 +1,11 @@
+{
+  "appId": "com.harmonicafacile.app",
+  "appName": "Harmonica Facile",
+  "webDir": "dist",
+  "backgroundColor": "#020617",
+  "android": {
+    "backgroundColor": "#020617",
+    "allowMixedContent": false,
+    "adjustMarginsForEdgeToEdge": "auto"
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "name": "harmonica-facile",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Apprendre et pratiquer l'harmonica diatonique - 100% hors ligne",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "vite build",
+    "preview": "vite preview",
+    "android:init": "npm run build && npx cap add android && node scripts/patch-android.cjs && npx cap sync android",
+    "android:sync": "npm run build && node scripts/patch-android.cjs && npx cap sync android",
+    "android:open": "npx cap open android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/app": "^7.0.0",
+    "@capacitor/core": "^7.0.0",
+    "lucide-react": "^0.460.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.0.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "autoprefixer": "^10.4.20",
+    "postcss": "^8.4.49",
+    "tailwindcss": "^3.4.17",
+    "vite": "^5.4.11"
+  }
+}
